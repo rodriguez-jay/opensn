@@ -31,6 +31,7 @@ struct BalanceTable;
 struct WGSContext;
 class AngularFluxFunction;
 class BoundaryCarrier;
+struct SurfaceSelection;
 
 /**
  * Base class for discrete ordinates solvers.
@@ -225,6 +226,21 @@ public:
                            unsigned int fi,
                            unsigned int direction,
                            unsigned int gsg) const;
+
+  /**
+   * Surface selections cached by DiscreteOrdinatesProblemIO::GetSurfaceAngularFluxes, oldest
+   * first. They depend on the spatial discretization, so RebuildRuntimeObjects() clears them.
+   */
+  const std::vector<std::shared_ptr<const SurfaceSelection>>& GetCachedSurfaceSelections() const
+  {
+    return surface_selections_;
+  }
+
+  /// Caches `selection`, dropping the oldest selection beyond MAX_CACHED_SURFACE_SELECTIONS. Local.
+  void CacheSurfaceSelection(std::shared_ptr<const SurfaceSelection> selection);
+
+  /// Number of surface selections kept by CacheSurfaceSelection.
+  static constexpr std::size_t MAX_CACHED_SURFACE_SELECTIONS = 16;
 
   /// Zeroes all the outflow data-structures required to compute balance.
   void ZeroOutflowBalanceVars(LBSGroupset& groupset);
@@ -469,6 +485,8 @@ protected:
   std::map<std::pair<std::uint32_t, unsigned int>, std::size_t> boundary_inflow_slots_;
   /// Per groupset, the boundary inflow at each face-node slot, direction, and group.
   std::vector<std::vector<double>> boundary_inflow_;
+  /// See GetCachedSurfaceSelections().
+  std::vector<std::shared_ptr<const SurfaceSelection>> surface_selections_;
   std::shared_ptr<AGSLinearSolver> ags_solver_;
   std::vector<std::shared_ptr<WGSContext>> wgs_contexts_;
   std::vector<std::shared_ptr<LinearSolver>> wgs_solvers_;
